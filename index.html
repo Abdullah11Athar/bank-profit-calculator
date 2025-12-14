@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pakistan Bank & Mutual Fund Profit Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --secondary: #134e4a;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #ccfbf1, #f0fdfa);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calculator {
+      background: var(--card);
+      width: 100%;
+      max-width: 850px;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+
+    .calculator h1 {
+      text-align: center;
+      color: var(--secondary);
+      margin-bottom: 25px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn {
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--secondary);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      border-radius: 14px;
+      background: #f0fdfa;
+      display: none;
+    }
+
+    .result h2 {
+      margin-top: 0;
+      color: var(--secondary);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .result-box {
+      background: white;
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.06);
+    }
+
+    .result-box span {
+      display: block;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .result-box strong {
+      font-size: 16px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator" id="calculator">
+  <h1>Bank Profit Calculator (Pakistan)</h1>
+
+  <div class="grid">
+    <div>
+      <label>Select Bank</label>
+      <select id="bank">
+        <option value="">-- Select Bank --</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Account / Investment Type</label>
+      <select id="accountType">
+        <option value="">-- Select Type --</option>
+        <option value="saving">Savings Account</option>
+        <option value="term">Term Deposit</option>
+        <option value="mutual">Mutual Fund</option>
+      </select>
+    </div>
+
+    <div id="mutualBox" style="display:none;">
+      <label>Mutual Fund Type</label>
+      <select id="mutualType"></select>
+    </div>
+
+    <div>
+      <label>Profit Rate (%)</label>
+      <input type="number" id="rate" step="0.01" placeholder="e.g. 7.28" />
+      <small style="font-size:12px;color:#475569;">Auto-filled (editable)</small>
+    </div>
+
+    <div>
+      <label>Profit Period</label>
+      <select id="period">
+        <option value="yearly">Yearly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Investment Amount (PKR)</label>
+      <input type="text" id="amount" placeholder="e.g. 2,500,000" oninput="formatAmount(this)" />
+      <small id="amountWords" style="font-size:12px;color:#475569;"></small>
+    </div>
+
+    <div>
+      <label>Filer Status</label>
+      <select id="filer">
+        <option value="filer">Filer</option>
+        <option value="nonfiler">Non-Filer</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="calculate()">Calculate Profit</button>
+    <button class="btn btn-outline" onclick="resetAll()">Clear</button>
+  </div>
+
+  <div class="result" id="result">
+    <h2>Calculation Result</h2>
+    <div class="result-grid">
+      <div class="result-box">
+        <span>Profit Period</span>
+        <strong id="periodResult"></strong>
+      </div>
+      <div class="result-box">
+        <span>Gross Profit</span>
+        <strong id="gross"></strong>
+      </div>
+      <div class="result-box">
+        <span>Tax Deduction</span>
+        <strong id="tax"></strong>
+      </div>
+      <div class="result-box">
+        <span>Net Profit</span>
+        <strong id="net"></strong>
+      </div>
+      <div class="result-box">
+        <span>Total Balance After Profit</span>
+        <strong id="total"></strong>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="downloadImage()">Download Result</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  const banks = [
+    "Meezan Bank", "HBL", "UBL", "MCB", "Allied Bank",
+    "Bank Alfalah", "Faysal Bank", "Askari Bank",
+    "JS Bank", "Standard Chartered Pakistan",
+    "Al Baraka Bank", "Dubai Islamic Bank",
+    "BankIslami", "Soneri Bank", "Habib Metro",
+    "National Bank of Pakistan (NBP)"
+  ];
+
+  const mutualFunds = {
+    "Meezan Bank": ["Meezan Islamic Income Fund","Meezan Cash Fund","Meezan Islamic Fund","Meezan Pakistan ETF"],
+    "HBL": ["HBL Islamic Income Fund","HBL Cash Fund","HBL Stock Fund"],
+    "UBL": ["UBL Islamic Income Fund","UBL Cash Fund"],
+    "MCB": ["MCB Islamic Income Fund","MCB Cash Fund"],
+    "NBP": ["NBP Islamic Income Fund","NBP Stock Fund"],
+    "Bank Alfalah": ["Alfalah Islamic Income Fund","Alfalah Stock Fund"],
+    "Default": ["General Mutual Fund"]
+  };
+
+  const bankSelect = document.getElementById("bank");
+  // NOTE: These are DEFAULT demo rates only.
+  // Real bank profit rates are NOT fetched live.
+  // User should verify rates manually from bank sources.
+  const bankRates = {
+    "Meezan Bank": 7.28,
+    "HBL": 6.50,
+    "UBL": 6.75,
+    "MCB": 6.90,
+    "National Bank of Pakistan (NBP)": 7.00,
+    "Bank Alfalah": 6.80,
+    "Default": ""
+  };
+
+  banks.forEach(b => {
+    const opt = document.createElement("option");
+    opt.value = b;
+    opt.textContent = b;
+    bankSelect.appendChild(opt);
+  });
+
+  document.getElementById("accountType").addEventListener("change", function () {
+    const box = document.getElementById("mutualBox");
+    if (this.value === "mutual") {
+      box.style.display = "block";
+      loadMutuals();
+    } else {
+      box.style.display = "none";
+    }
+  });
+
+  bankSelect.addEventListener("change", () => {
+    loadMutuals();
+    const rateInput = document.getElementById("rate");
+    rateInput.value = bankRates[bankSelect.value] || bankRates["Default"];
+  });
+
+  function loadMutuals() {
+    const bank = bankSelect.value;
+    const select = document.getElementById("mutualType");
+    select.innerHTML = "";
+    if (!mutualFunds[bank]) return;
+    mutualFunds[bank].forEach(f => {
+      const opt = document.createElement("option");
+      opt.value = f;
+      opt.textContent = f;
+      select.appendChild(opt);
+    });
+  }
+
+  function formatPKR(num) {
+    return num.toLocaleString("en-PK", { style: "currency", currency: "PKR" });
+  }
+
+  function calculate() {
+    const rate = parseFloat(document.getElementById("rate").value);
+    const amountRaw = document.getElementById("amount").value.replace(/,/g, "");
+    const amount = parseFloat(amountRaw);
+    const filer = document.getElementById("filer").value;
+
+    if (!rate || !amount) {
+      alert("Please enter rate and amount");
+      return;
+    }
+
+    let gross;
+    const period = document.getElementById("period").value;
+    if (period === "monthly") {
+      gross = (amount * rate / 100) / 12;
+    } else {
+      gross = amount * rate / 100;
+    }
+    const taxRate = filer === "filer" ? 0.20 : 0.40;
+    const tax = gross * taxRate;
+    const net = gross - tax;
+    const total = amount + net;
+
+    document.getElementById("gross").textContent = formatPKR(gross);
+    document.getElementById("periodResult").textContent = period === "monthly" ? "Monthly" : "Yearly";
+    document.getElementById("tax").textContent = formatPKR(tax);
+    document.getElementById("net").textContent = formatPKR(net);
+    document.getElementById("total").textContent = formatPKR(total);
+
+    document.getElementById("result").style.display = "block";
+  }
+
+  function resetAll() {
+    document.querySelectorAll("input").forEach(i => i.value = "");
+    document.querySelectorAll("select").forEach(s => s.selectedIndex = 0);
+    document.getElementById("result").style.display = "none";
+    document.getElementById("mutualBox").style.display = "none";
+  }
+
+  function numberToWords(num) {
+    const a = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+    const b = ['', '', 'Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+    if (num === 0) return 'Zero';
+    if (num < 20) return a[num];
+    if (num < 100) return b[Math.floor(num/10)] + ' ' + a[num%10];
+    if (num < 1000) return a[Math.floor(num/100)] + ' Hundred ' + numberToWords(num%100);
+    if (num < 100000) return numberToWords(Math.floor(num/1000)) + ' Thousand ' + numberToWords(num%1000);
+    if (num < 10000000) return numberToWords(Math.floor(num/100000)) + ' Lakh ' + numberToWords(num%100000);
+    return numberToWords(Math.floor(num/10000000)) + ' Crore ' + numberToWords(num%10000000);
+  }
+
+  function formatAmount(el) {
+    let val = el.value.replace(/,/g, '');
+    if (isNaN(val)) return;
+    el.value = Number(val).toLocaleString('en-PK');
+    document.getElementById('amountWords').textContent = numberToWords(parseInt(val)) + ' Rupees Only';
+  }
+
+  function downloadImage() {
+    html2canvas(document.getElementById("result")).then(canvas => {
+      const link = document.createElement("a");
+      link.download = "profit-calculation.png";
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+  }
+</script>
+
+</body>
+</html>
